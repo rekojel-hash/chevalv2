@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- PWA -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mon Écurie">
+  <meta name="theme-color" content="#08131C">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+<title>Mon Écurie — Gestion multi-chevaux</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --accent:#5BAEE8;--accent2:#87C8F0;--accentd:#2E7AB8;
+  --dark:#08131C;--dark2:#0E1F2E;--panel:rgba(14,31,46,0.75);
+  --cream:#E8F4FD;--muted:rgba(232,244,253,0.45);
+  --sage:#5A9E7A;--rust:#B84A2F;--straw:#D4A855;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--dark);color:var(--cream);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden;}
+.hero{position:relative;padding:32px 22px 22px;background:linear-gradient(160deg,#08131C,#0E2235 55%,#08131C);border-bottom:1px solid rgba(91,174,232,0.22);overflow:hidden;}
+.hero::before{content:'';position:absolute;top:-70px;right:-80px;width:320px;height:320px;background:radial-gradient(circle,rgba(91,174,232,0.15),transparent 70%);pointer-events:none;}
+.hero-label{font-size:9px;font-weight:500;letter-spacing:4px;text-transform:uppercase;color:var(--accent);opacity:.8;margin-bottom:8px;}
+.hero h1{font-family:'Playfair Display',serif;font-size:clamp(22px,4.5vw,40px);font-weight:700;line-height:1.1;color:var(--cream);}
+.hero h1 em{font-style:italic;color:var(--accent);}
+.hero-sub{margin-top:7px;font-size:11px;color:rgba(232,244,253,0.4);font-weight:300;max-width:440px;line-height:1.65;}
+.badge-row{display:flex;gap:5px;margin-top:12px;flex-wrap:wrap;}
+.badge{background:rgba(91,174,232,0.1);border:1px solid rgba(91,174,232,0.28);color:var(--accent);font-size:9px;font-weight:500;letter-spacing:2px;text-transform:uppercase;padding:3px 9px;border-radius:20px;}
+/* HORSE BAR */
+.horse-bar{background:rgba(6,16,26,0.97);border-bottom:1px solid rgba(91,174,232,0.12);padding:7px 13px;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;position:sticky;top:0;z-index:200;backdrop-filter:blur(18px);}
+.horse-bar::-webkit-scrollbar{display:none;}
+.horse-chip{display:flex;align-items:center;gap:6px;background:rgba(14,31,46,0.8);border:1px solid rgba(91,174,232,0.18);border-radius:22px;padding:5px 11px 5px 8px;cursor:pointer;transition:all .2s;white-space:nowrap;flex-shrink:0;}
+.horse-chip:hover{border-color:rgba(91,174,232,0.45);}
+.horse-chip.active{background:rgba(91,174,232,0.14);border-color:var(--accent);}
+.chip-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.chip-name{font-size:11px;font-weight:500;color:var(--cream);}
+.chip-del{font-size:13px;color:rgba(232,244,253,0.2);margin-left:2px;line-height:1;transition:color .15s;background:none;border:none;cursor:pointer;padding:0;}
+.chip-del:hover{color:var(--rust);}
+.add-btn{display:flex;align-items:center;gap:4px;background:none;border:1px dashed rgba(91,174,232,0.28);border-radius:22px;padding:5px 11px;cursor:pointer;color:rgba(91,174,232,0.5);font-family:'DM Sans',sans-serif;font-size:11px;font-weight:500;transition:all .2s;white-space:nowrap;flex-shrink:0;}
+.add-btn:hover{border-color:var(--accent);color:var(--accent);}
+/* TABS */
+.tabs{display:flex;background:rgba(5,13,22,0.95);border-bottom:1px solid rgba(91,174,232,0.09);overflow-x:auto;scrollbar-width:none;position:sticky;top:46px;z-index:100;backdrop-filter:blur(18px);}
+.tabs::-webkit-scrollbar{display:none;}
+.tab-btn{background:none;border:none;color:rgba(232,244,253,0.32);font-family:'DM Sans',sans-serif;font-size:10px;font-weight:500;letter-spacing:1.2px;text-transform:uppercase;padding:11px 12px;cursor:pointer;transition:all .25s;white-space:nowrap;border-bottom:2px solid transparent;}
+.tab-btn:hover{color:var(--cream);}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);}
+/* CONTENT */
+.content{max-width:880px;margin:0 auto;padding:20px 13px 100px;}
+.section{display:none;animation:fadeUp .3s ease;}
+.section.active{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+/* EMPTY */
+.empty{text-align:center;padding:48px 20px;}
+.empty-icon{font-size:42px;margin-bottom:10px;opacity:.26;}
+.empty h3{font-family:'Playfair Display',serif;font-size:16px;color:var(--cream);margin-bottom:5px;}
+.empty p{font-size:11px;color:rgba(232,244,253,0.3);margin-bottom:14px;}
+.ebtn{background:rgba(91,174,232,0.12);border:1px solid var(--accent);color:var(--accent);font-family:'DM Sans',sans-serif;font-size:10px;font-weight:500;letter-spacing:2px;text-transform:uppercase;padding:8px 18px;border-radius:22px;cursor:pointer;transition:all .2s;}
+.ebtn:hover{background:rgba(91,174,232,0.24);}
+/* SEC HEAD */
+.sec-head{margin-bottom:15px;padding-bottom:11px;border-bottom:1px solid rgba(91,174,232,0.14);display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:7px;}
+.sec-head h2{font-family:'Playfair Display',serif;font-size:18px;color:var(--cream);}
+.sec-head p{font-size:11px;color:rgba(232,244,253,0.36);line-height:1.6;margin-top:3px;}
+.horse-lbl{display:flex;align-items:center;gap:7px;}
+.hlbl-dot{width:10px;height:10px;border-radius:50%;}
+.hlbl-name{font-family:'Playfair Display',serif;font-size:13px;color:var(--accent);font-style:italic;}
+/* OVERVIEW */
+.ov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:9px;margin-bottom:20px;}
+.ov-card{background:var(--panel);border:1px solid rgba(91,174,232,0.14);border-radius:12px;padding:13px 14px;transition:all .2s;position:relative;overflow:hidden;}
+.ov-card:hover{border-color:rgba(91,174,232,0.36);}
+.ov-stripe{position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:3px 0 0 3px;}
+.ov-name{font-family:'Playfair Display',serif;font-size:14px;color:var(--cream);margin-bottom:2px;}
+.ov-breed{font-size:10px;color:rgba(232,244,253,0.33);margin-bottom:8px;}
+.ov-stats{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+.ov-stat{background:rgba(91,174,232,0.07);border-radius:7px;padding:6px 8px;}
+.ov-stat-val{font-size:14px;font-weight:500;color:var(--accent);line-height:1;}
+.ov-stat-lbl{font-size:9px;color:rgba(232,244,253,0.33);text-transform:uppercase;letter-spacing:1px;margin-top:2px;}
+.ov-actions{display:flex;gap:5px;margin-top:9px;flex-wrap:wrap;}
+.ov-action{flex:1;min-width:44px;background:rgba(91,174,232,0.08);border:1px solid rgba(91,174,232,0.18);color:var(--accent);font-family:'DM Sans',sans-serif;font-size:9px;font-weight:500;letter-spacing:1px;text-transform:uppercase;padding:5px 0;border-radius:7px;cursor:pointer;transition:all .2s;text-align:center;}
+.ov-action:hover{background:rgba(91,174,232,0.18);}
+.ov-action.danger{color:rgba(184,74,47,0.6);border-color:rgba(184,74,47,0.14);}
+.ov-action.danger:hover{background:rgba(184,74,47,0.12);color:var(--rust);}
+/* PROGRESS */
+.prog-wrap{margin-bottom:14px;}
+.prog-top{display:flex;justify-content:space-between;font-size:9px;color:rgba(232,244,253,0.33);margin-bottom:5px;text-transform:uppercase;letter-spacing:1.5px;}
+.prog-top span:last-child{color:var(--accent);}
+.prog-bar{height:3px;background:rgba(91,174,232,0.1);border-radius:3px;overflow:hidden;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:3px;transition:width .4s ease;}
+/* CHECKLIST */
+.sub-title{font-family:'Playfair Display',serif;font-size:14px;color:var(--cream);margin:17px 0 7px;}
+.checklist{display:flex;flex-direction:column;gap:5px;}
+.ci{display:flex;align-items:center;gap:9px;background:rgba(14,31,46,0.6);border:1px solid rgba(91,174,232,0.1);border-radius:9px;padding:9px 11px;cursor:pointer;transition:all .2s;user-select:none;}
+.ci:hover{border-color:rgba(91,174,232,0.28);}
+.ci.done{background:rgba(90,158,122,0.1);border-color:rgba(90,158,122,0.26);opacity:.62;}
+.cbox{width:17px;height:17px;border:1.5px solid rgba(91,174,232,0.32);border-radius:5px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:10px;transition:all .2s;}
+.ci.done .cbox{background:var(--sage);border-color:var(--sage);color:#fff;}
+.clabel{font-size:12px;color:rgba(232,244,253,0.7);flex:1;line-height:1.4;}
+.ci.done .clabel{text-decoration:line-through;color:rgba(232,244,253,0.28);}
+.ctag{font-size:9px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;padding:2px 7px;border-radius:20px;flex-shrink:0;}
+.tm{background:rgba(91,174,232,0.14);color:var(--accent);}
+.ts{background:rgba(135,200,240,0.1);color:var(--accent2);}
+.th{background:rgba(184,74,47,0.12);color:#e07060;}
+.reset-btn{background:none;border:1px solid rgba(91,174,232,0.18);color:rgba(91,174,232,0.44);font-family:'DM Sans',sans-serif;font-size:9px;font-weight:500;letter-spacing:2px;text-transform:uppercase;padding:5px 11px;border-radius:20px;cursor:pointer;transition:all .2s;margin-top:9px;}
+.reset-btn:hover{border-color:var(--accent);color:var(--accent);}
+/* CARDS */
+.cards{display:grid;grid-template-columns:1fr;gap:9px;}
+.card{background:var(--panel);border:1px solid rgba(91,174,232,0.11);border-radius:11px;padding:13px 14px;transition:border-color .2s;position:relative;overflow:hidden;}
+.card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);opacity:0;transition:opacity .2s;border-radius:3px 0 0 3px;}
+.card:hover{border-color:rgba(91,174,232,0.3);}
+.card:hover::before{opacity:1;}
+.card-hd{display:flex;align-items:flex-start;gap:9px;margin-bottom:6px;}
+.card-icon{font-size:16px;flex-shrink:0;margin-top:1px;}
+.card-title{font-family:'Playfair Display',serif;font-size:13px;color:var(--cream);margin-bottom:2px;}
+.card-freq{font-size:9px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--accent);opacity:.7;}
+.card-body{font-size:11px;color:rgba(232,244,253,0.52);line-height:1.7;padding-left:25px;}
+.card-body ul{padding-left:12px;}
+.card-body li{margin-bottom:3px;}
+/* ALERT */
+.alert-card{background:rgba(184,74,47,0.08);border:1px solid rgba(184,74,47,0.22);border-radius:9px;padding:11px 13px;margin-bottom:11px;display:flex;gap:9px;align-items:flex-start;}
+.alert-icon{font-size:14px;flex-shrink:0;}
+.alert-title{font-size:12px;font-weight:500;color:#e07060;margin-bottom:3px;}
+.alert-body{font-size:11px;color:rgba(232,244,253,0.5);line-height:1.65;}
+/* LOG FORM */
+.log-form{background:rgba(14,31,46,0.6);border:1px solid rgba(91,174,232,0.12);border-radius:11px;padding:13px;margin-bottom:12px;}
+.log-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
+.log-row.full{grid-template-columns:1fr;}
+.log-row.thirds{grid-template-columns:1fr 1fr 1fr;}
+.log-row.quads{grid-template-columns:1fr 1fr 1fr 1fr;}
+.log-lbl{font-size:9px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:rgba(91,174,232,0.56);margin-bottom:4px;}
+.log-input,.log-select,.log-ta{width:100%;background:rgba(6,16,26,0.7);border:1px solid rgba(91,174,232,0.15);border-radius:7px;color:var(--cream);font-family:'DM Sans',sans-serif;font-size:12px;padding:7px 10px;outline:none;transition:border-color .2s;}
+.log-input:focus,.log-select:focus,.log-ta:focus{border-color:rgba(91,174,232,0.42);}
+.log-select option{background:#0E1F2E;}
+.log-ta{resize:vertical;min-height:46px;}
+.log-submit{background:rgba(91,174,232,0.13);border:1px solid var(--accent);color:var(--accent);font-family:'DM Sans',sans-serif;font-size:9px;font-weight:500;letter-spacing:2px;text-transform:uppercase;padding:7px 14px;border-radius:18px;cursor:pointer;transition:all .2s;}
+.log-submit:hover{background:rgba(91,174,232,0.24);}
+/* LOG ENTRIES */
+.log-entries{display:flex;flex-direction:column;gap:5px;max-height:280px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(91,174,232,0.14) transparent;}
+.log-entry{background:rgba(14,31,46,0.52);border:1px solid rgba(91,174,232,0.09);border-radius:8px;padding:9px 11px;}
+.log-entry-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;}
+.let{font-size:9px;font-weight:500;letter-spacing:1.8px;text-transform:uppercase;padding:2px 7px;border-radius:20px;}
+/* BADGE COLORS */
+.t-vaccin{background:rgba(184,74,47,0.16);color:#e07060;}
+.t-vermi{background:rgba(90,158,122,0.16);color:#8dcca8;}
+.t-bobo{background:rgba(212,168,85,0.16);color:var(--straw);}
+.t-dent{background:rgba(135,200,240,0.13);color:var(--accent2);}
+.t-visite{background:rgba(91,174,232,0.13);color:var(--accent);}
+.t-mare{background:rgba(91,174,232,0.13);color:var(--accent);}
+.t-monte{background:rgba(91,174,232,0.15);color:var(--accent);}
+.t-longe{background:rgba(155,107,181,0.15);color:#c49ee0;}
+.t-tap{background:rgba(90,158,122,0.15);color:#8dcca8;}
+.t-balade{background:rgba(212,168,85,0.15);color:var(--straw);}
+.t-foin{background:rgba(212,168,85,0.12);color:var(--straw);}
+.t-paille{background:rgba(232,196,122,0.12);color:#e8c47a;}
+.t-complement{background:rgba(90,158,122,0.12);color:#8dcca8;}
+.t-sel{background:rgba(135,200,240,0.12);color:var(--accent2);}
+.t-eau{background:rgba(91,174,232,0.12);color:var(--accent);}
+.t-autre,.t-parure,.t-repose,.t-neuf,.t-pied_nu{background:rgba(14,31,46,0.8);color:rgba(232,244,253,0.4);}
+.log-date{font-size:10px;color:rgba(232,244,253,0.25);}
+.log-note{font-size:12px;color:rgba(232,244,253,0.58);line-height:1.5;margin-top:3px;}
+.del-log{background:none;border:none;color:rgba(232,244,253,0.15);font-size:14px;cursor:pointer;transition:color .15s;padding:0;margin-left:5px;}
+.del-log:hover{color:var(--rust);}
+.no-entries{font-size:11px;color:rgba(232,244,253,0.25);text-align:center;padding:14px 0;font-style:italic;}
+.divider{height:1px;background:rgba(91,174,232,0.09);margin:18px 0;}
+/* RAPPEL CARDS */
+.rappel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-bottom:10px;}
+.rappel-card{background:rgba(14,31,46,0.7);border:1px solid rgba(91,174,232,0.13);border-radius:10px;padding:11px 13px;position:relative;}
+.rappel-card.due{border-color:rgba(212,168,85,0.4);background:rgba(212,168,85,0.06);}
+.rappel-card.overdue{border-color:rgba(184,74,47,0.45);background:rgba(184,74,47,0.07);}
+.rcard-icon{font-size:18px;margin-bottom:5px;}
+.rcard-name{font-size:12px;font-weight:500;color:var(--cream);margin-bottom:3px;}
+.rcard-freq{font-size:10px;color:rgba(232,244,253,0.36);margin-bottom:6px;}
+.rcard-date{font-size:11px;font-weight:500;}
+.rcard-date.ok{color:var(--sage);}
+.rcard-date.due{color:var(--straw);}
+.rcard-date.overdue{color:#e07060;}
+.rcard-input{width:100%;background:rgba(6,16,26,0.7);border:1px solid rgba(91,174,232,0.15);border-radius:6px;color:var(--cream);font-family:'DM Sans',sans-serif;font-size:11px;padding:5px 8px;outline:none;margin-top:6px;}
+/* BOBOS */
+.bobo-list{display:flex;flex-direction:column;gap:5px;max-height:200px;overflow-y:auto;scrollbar-width:thin;}
+.bobo-item{display:flex;align-items:flex-start;justify-content:space-between;background:rgba(212,168,85,0.06);border:1px solid rgba(212,168,85,0.14);border-radius:9px;padding:9px 11px;gap:8px;}
+.bobo-item.resolved{opacity:.4;background:rgba(90,158,122,0.06);border-color:rgba(90,158,122,0.14);}
+.bobo-txt{font-size:12px;color:rgba(232,244,253,0.7);flex:1;line-height:1.45;}
+.bobo-date{font-size:9px;color:rgba(232,244,253,0.25);margin-top:2px;}
+.bobo-sev{font-size:9px;font-weight:500;padding:2px 6px;border-radius:12px;margin-top:3px;display:inline-block;}
+.sev-low{background:rgba(90,158,122,0.18);color:#8dcca8;}
+.sev-med{background:rgba(212,168,85,0.18);color:var(--straw);}
+.sev-high{background:rgba(184,74,47,0.18);color:#e07060;}
+.bobo-status{font-size:9px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;padding:2px 8px;border-radius:20px;cursor:pointer;flex-shrink:0;}
+.bobo-status.open{background:rgba(212,168,85,0.18);color:var(--straw);}
+.bobo-status.resolved{background:rgba(90,158,122,0.18);color:#8dcca8;}
+/* EXERCICE STATS */
+.exo-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px;margin-bottom:14px;}
+.exo-stat{background:rgba(14,31,46,0.7);border:1px solid rgba(91,174,232,0.12);border-radius:10px;padding:9px 10px;text-align:center;}
+.exo-val{font-size:16px;font-weight:500;color:var(--accent);line-height:1;}
+.exo-lbl{font-size:9px;color:rgba(232,244,253,0.3);text-transform:uppercase;letter-spacing:.9px;margin-top:3px;}
+/* INTENSITE */
+.intensite-row{display:flex;gap:6px;margin-top:2px;}
+.int-btn{flex:1;background:rgba(14,31,46,0.6);border:1px solid rgba(91,174,232,0.14);color:rgba(232,244,253,0.4);font-family:'DM Sans',sans-serif;font-size:10px;padding:5px 0;border-radius:7px;cursor:pointer;transition:all .2s;text-align:center;}
+.int-btn:hover{border-color:rgba(91,174,232,0.3);}
+.int-btn.sel-low{background:rgba(90,158,122,0.18);border-color:var(--sage);color:#8dcca8;}
+.int-btn.sel-med{background:rgba(91,174,232,0.16);border-color:var(--accent);color:var(--accent);}
+.int-btn.sel-high{background:rgba(184,74,47,0.16);border-color:rgba(184,74,47,0.5);color:#e07060;}
+/* FOOD STOCKS */
+.stock-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:7px;margin-bottom:14px;}
+.stock-card{background:rgba(14,31,46,0.65);border:1px solid rgba(91,174,232,0.12);border-radius:10px;padding:11px 12px;position:relative;overflow:hidden;}
+.stock-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:3px 0 0 3px;}
+.sc-foin::before{background:#D4A855;}.sc-paille::before{background:#E8C47A;}.sc-complement::before{background:#5A9E7A;}.sc-sel::before{background:#87C8F0;}.sc-eau::before{background:#5BAEE8;}
+.stock-icon{font-size:16px;margin-bottom:4px;}
+.stock-name{font-size:11px;font-weight:500;color:var(--cream);margin-bottom:5px;}
+.stock-level{display:flex;align-items:center;gap:6px;}
+.stock-bar-wrap{flex:1;height:4px;background:rgba(91,174,232,0.1);border-radius:4px;overflow:hidden;}
+.stock-bar-fill{height:100%;border-radius:4px;transition:width .4s;}
+.stock-pct{font-size:10px;color:var(--accent);font-weight:500;flex-shrink:0;}
+.stock-edit{margin-top:6px;}
+.stock-range{width:100%;accent-color:var(--accent);cursor:pointer;}
+.stock-note{font-size:10px;color:#e07060;margin-top:3px;line-height:1.4;}
+.stock-qty{margin-top:5px;}
+.stock-qty-input{width:100%;background:rgba(6,16,26,0.7);border:1px solid rgba(91,174,232,0.15);border-radius:6px;color:var(--cream);font-family:'DM Sans',sans-serif;font-size:11px;padding:4px 8px;outline:none;}
+/* PLANNING */
+.plan-filter{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px;}
+.filter-btn{background:rgba(14,31,46,0.6);border:1px solid rgba(91,174,232,0.13);color:rgba(232,244,253,0.4);font-family:'DM Sans',sans-serif;font-size:9px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;padding:5px 10px;border-radius:20px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:4px;}
+.filter-btn:hover{border-color:rgba(91,174,232,0.3);}
+.filter-btn.active{background:rgba(91,174,232,0.13);border-color:var(--accent);color:var(--accent);}
+.filter-fdot{width:6px;height:6px;border-radius:50%;}
+.cal-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
+@media(min-width:540px){.cal-grid{grid-template-columns:repeat(3,1fr);}}
+.cal-month{background:var(--panel);border:1px solid rgba(91,174,232,0.1);border-radius:10px;padding:11px;}
+.cal-month:hover{border-color:rgba(91,174,232,0.26);}
+.cal-mname{font-family:'Playfair Display',serif;font-size:13px;color:var(--accent);margin-bottom:6px;}
+.cal-task{font-size:11px;color:rgba(232,244,253,0.57);padding:3px 0;border-bottom:1px solid rgba(91,174,232,0.07);line-height:1.45;display:flex;gap:4px;align-items:flex-start;}
+.cal-task:last-child{border-bottom:none;}
+.cal-dot{width:5px;height:5px;border-radius:50%;margin-top:5px;flex-shrink:0;}
+.cal-txt{flex:1;}
+.dv{background:var(--rust);}.dm{background:var(--accent);}.dc{background:var(--sage);}.df{background:var(--straw);}
+.horse-tag{font-size:8px;font-weight:500;letter-spacing:.9px;padding:1px 5px;border-radius:8px;flex-shrink:0;margin-top:2px;}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px;}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:rgba(232,244,253,0.46);}
+.ldot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+/* MODAL */
+.modal{position:fixed;inset:0;background:rgba(5,12,20,0.85);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .25s;backdrop-filter:blur(8px);}
+.modal.open{opacity:1;pointer-events:all;}
+.modal-box{background:#0E1F2E;border:1px solid rgba(91,174,232,0.22);border-radius:16px;padding:20px;width:100%;max-width:360px;transform:scale(.96);transition:transform .25s;}
+.modal.open .modal-box{transform:scale(1);}
+.modal-title{font-family:'Playfair Display',serif;font-size:17px;color:var(--cream);margin-bottom:13px;}
+.m-lbl{font-size:9px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:rgba(91,174,232,0.56);margin-bottom:4px;}
+.m-input{width:100%;background:rgba(6,16,26,0.8);border:1px solid rgba(91,174,232,0.18);border-radius:8px;color:var(--cream);font-family:'DM Sans',sans-serif;font-size:12px;padding:8px 11px;outline:none;transition:border-color .2s;margin-bottom:10px;}
+.m-input:focus{border-color:rgba(91,174,232,0.5);}
+.color-row{margin-bottom:13px;}
+.color-swatches{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;}
+.cswatch{width:21px;height:21px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all .2s;}
+.cswatch.selected{border-color:rgba(232,244,253,0.8);transform:scale(1.18);}
+.modal-actions{display:flex;gap:7px;justify-content:flex-end;}
+.m-cancel{background:none;border:1px solid rgba(91,174,232,0.18);color:rgba(232,244,253,0.36);font-family:'DM Sans',sans-serif;font-size:10px;font-weight:500;letter-spacing:2px;text-transform:uppercase;padding:7px 13px;border-radius:18px;cursor:pointer;transition:all .2s;}
+.m-cancel:hover{border-color:rgba(91,174,232,0.32);color:var(--cream);}
+.m-confirm{background:rgba(91,174,232,0.15);border:1px solid var(--accent);color:var(--accent);font-family:'DM Sans',sans-serif;font-size:10px;font-weight:500;letter-spacing:2px;text-transform:uppercase;padding:7px 13px;border-radius:18px;cursor:pointer;transition:all .2s;}
+.m-confirm:hover{background:rgba(91,174,232,0.28);}
+/* CONSTANTES */
+.const-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.const-item{background:rgba(91,174,232,0.07);padding:8px 10px;border-radius:7px;}
+.const-val{font-size:13px;font-weight:500;color:var(--accent);}
+.const-lbl{font-size:9px;color:rgba(232,244,253,0.36);text-transform:uppercase;letter-spacing:1px;margin-top:2px;}
+/* BACKUP */
+.bk-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;}
+@media(max-width:400px){.bk-grid{grid-template-columns:1fr;}}
+.bk-card{background:var(--panel);border:1px solid rgba(91,174,232,0.14);border-radius:13px;padding:17px 16px;display:flex;flex-direction:column;gap:10px;}
+.bk-card.danger-card{border-color:rgba(184,74,47,0.22);background:rgba(184,74,47,0.05);}
+.bk-icon{font-size:26px;margin-bottom:2px;}
+.bk-title{font-family:'Playfair Display',serif;font-size:14px;color:var(--cream);}
+.bk-desc{font-size:11px;color:rgba(232,244,253,0.38);line-height:1.55;}
+.bk-btn{background:rgba(91,174,232,0.12);border:1px solid var(--accent);color:var(--accent);font-family:'DM Sans',sans-serif;font-size:10px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;padding:8px 14px;border-radius:9px;cursor:pointer;transition:all .2s;text-align:center;}
+.bk-btn:hover{background:rgba(91,174,232,0.25);}
+.bk-btn.danger{border-color:rgba(184,74,47,0.5);color:#e07060;background:rgba(184,74,47,0.08);}
+.bk-btn.danger:hover{background:rgba(184,74,47,0.2);}
+.bk-info{background:rgba(91,174,232,0.06);border:1px solid rgba(91,174,232,0.14);border-radius:10px;padding:13px 14px;margin-bottom:16px;}
+.bk-info-row{display:flex;justify-content:space-between;align-items:center;font-size:11px;padding:3px 0;}
+.bk-info-lbl{color:rgba(232,244,253,0.38);}
+.bk-info-val{color:var(--accent);font-weight:500;}
+.bk-toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#0E2235;border:1px solid var(--accent);color:var(--accent);font-size:11px;font-weight:500;padding:9px 18px;border-radius:22px;box-shadow:0 6px 24px rgba(0,0,0,0.4);z-index:9999;opacity:0;pointer-events:none;transition:opacity .3s;white-space:nowrap;}
+.bk-toast.show{opacity:1;}
+.bk-toast.err{border-color:var(--rust);color:#e07060;}
+.bk-file-label{display:block;background:rgba(91,174,232,0.07);border:1.5px dashed rgba(91,174,232,0.28);border-radius:9px;padding:18px;text-align:center;cursor:pointer;transition:all .2s;color:rgba(232,244,253,0.4);font-size:11px;line-height:1.6;}
+.bk-file-label:hover{border-color:var(--accent);color:var(--accent);background:rgba(91,174,232,0.13);}
+.bk-file-label span{display:block;font-size:22px;margin-bottom:5px;}
+.bk-history{display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto;scrollbar-width:thin;}
+.bk-hist-item{display:flex;align-items:center;justify-content:space-between;background:rgba(14,31,46,0.6);border:1px solid rgba(91,174,232,0.1);border-radius:8px;padding:8px 11px;gap:8px;}
+.bk-hist-name{font-size:11px;color:rgba(232,244,253,0.65);flex:1;}
+.bk-hist-date{font-size:9px;color:rgba(232,244,253,0.28);}
+</style>
+<body>
+
+<div id="installBanner" style="display:none;position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:999;background:#0E1F2E;border:1px solid rgba(91,174,232,0.35);border-radius:14px;padding:11px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 32px rgba(0,0,0,0.5);max-width:320px;width:calc(100% - 32px);">
+  <span style="font-size:22px">🐎</span>
+  <div style="flex:1">
+    <div style="font-size:12px;font-weight:500;color:#E8F4FD">Installer Mon Écurie</div>
+    <div style="font-size:10px;color:rgba(232,244,253,0.45)">Accès rapide depuis votre écran d'accueil</div>
+  </div>
+  <button id="installBtn" style="background:rgba(91,174,232,0.18);border:1px solid #5BAEE8;color:#5BAEE8;font-family:'DM Sans',sans-serif;font-size:10px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;padding:6px 11px;border-radius:10px;cursor:pointer;white-space:nowrap;">Installer</button>
+  <button onclick="document.getElementById('installBanner').style.display='none'" style="background:none;border:none;color:rgba(232,244,253,0.3);font-size:16px;cursor:pointer;padding:0 2px;line-height:1;">×</button>
+</div>
+<div class="hero">
+  <div class="hero-label">Mon Écurie</div>
+  <h1>Gestion<br><em>multi-chevaux</em></h1>
+  <p class="hero-sub">Soins, santé, nutrition, exercices et planning — tout par cheval, en un seul endroit.</p>
+  <div class="badge-row">
+    <span class="badge">Propriété privée</span>
+    <span class="badge">Expérimenté</span>
+    <span class="badge">Multi-chevaux</span>
+  </div>
+</div>
+<div class="horse-bar" id="horseBar"></div>
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('overview')">🏠 Écurie</button>
+  <button class="tab-btn" onclick="showTab('quotidien')">☀️ Quotidien</button>
+  <button class="tab-btn" onclick="showTab('sante')">🩺 Santé &amp; Vét.</button>
+  <button class="tab-btn" onclick="showTab('nourriture')">🌾 Nutrition</button>
+  <button class="tab-btn" onclick="showTab('exercices')">🏇 Exercices</button>
+  <button class="tab-btn" onclick="showTab('marechalerie')">🔨 Maréchal</button>
+  <button class="tab-btn" onclick="showTab('planning')">📅 Planning</button>
+  <button class="tab-btn" onclick="showTab('backup')">💾 Données</button>
+</div>
+<div class="content">
+  <div id="overview" class="section active">
+    <div class="sec-head"><div><h2>Vue d'ensemble de l'écurie</h2><p>Tous vos chevaux en un coup d'œil.</p></div></div>
+    <div class="ov-grid" id="ovGrid"></div>
+    <div id="ovEmpty" class="empty" style="display:none">
+      <div class="empty-icon">🐴</div><h3>Aucun cheval enregistré</h3>
+      <p>Commencez par ajouter votre premier cheval.</p>
+      <button class="ebtn" onclick="openModal()">＋ Ajouter un cheval</button>
+    </div>
+  </div>
+  <div id="quotidien" class="section">
+    <div class="sec-head">
+      <div><h2>Soins quotidiens</h2><p>Cochez les tâches au fil de la journée.</p></div>
+      <div class="horse-lbl"><div class="hlbl-dot" id="qDot"></div><div class="hlbl-name" id="qName"></div></div>
+    </div>
+    <div id="qContent"></div>
+  </div>
+  <div id="sante" class="section">
+    <div class="sec-head">
+      <div><h2>Santé &amp; vétérinaire</h2><p>Vaccins, vermifuge, bobos, journal médical.</p></div>
+      <div class="horse-lbl"><div class="hlbl-dot" id="sDot"></div><div class="hlbl-name" id="sName"></div></div>
+    </div>
+    <div id="sContent"></div>
+  </div>
+  <div id="nourriture" class="section">
+    <div class="sec-head">
+      <div><h2>Nutrition &amp; alimentation</h2><p>Rations journalières, stocks, repères nutritionnels.</p></div>
+      <div class="horse-lbl"><div class="hlbl-dot" id="nDot"></div><div class="hlbl-name" id="nName"></div></div>
+    </div>
+    <div id="nContent"></div>
+  </div>
+  <div id="exercices" class="section">
+    <div class="sec-head">
+      <div><h2>Exercices &amp; travail</h2><p>Journal de travail — monté, longe, TAP, balade.</p></div>
+      <div class="horse-lbl"><div class="hlbl-dot" id="eDot"></div><div class="hlbl-name" id="eName"></div></div>
+    </div>
+    <div id="eContent"></div>
+  </div>
+  <div id="marechalerie" class="section">
+    <div class="sec-head">
+      <div><h2>Maréchalerie &amp; pieds</h2><p>Suivi podal et journal de passage.</p></div>
+      <div class="horse-lbl"><div class="hlbl-dot" id="mDot"></div><div class="hlbl-name" id="mName"></div></div>
+    </div>
+    <div id="mContent"></div>
+  </div>
+  <div id="backup" class="section">
+    <div class="sec-head"><div><h2>Sauvegarde & données</h2><p>Exportez, importez ou effacez toutes les données de votre écurie.</p></div></div>
+    <div id="backupContent"></div>
+  </div>
+  <div id="planning" class="section">
+    <div class="sec-head"><div><h2>Planning annuel</h2><p>Grandes interventions mois par mois.</p></div></div>
+    <div class="plan-filter" id="planFilter"></div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="divider"></div>
+    <div class="legend">
+      <div class="legend-item"><div class="ldot dv"></div>Vétérinaire</div>
+      <div class="legend-item"><div class="ldot dm"></div>Maréchalerie</div>
+      <div class="legend-item"><div class="ldot dc"></div>Soins</div>
+      <div class="legend-item"><div class="ldot df"></div>Alimentation</div>
+    </div>
+  </div>
+</div>
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <div class="modal-title">Nouveau cheval</div>
+    <div class="m-lbl">Nom *</div>
+    <input class="m-input" id="mHorseName" placeholder="Ex : Éclair" onkeydown="if(event.key==='Enter')addHorse()">
+    <div class="m-lbl">Race (optionnel)</div>
+    <input class="m-input" id="mHorseBreed" placeholder="Ex : Selle Français" onkeydown="if(event.key==='Enter')addHorse()">
+    <div class="color-row">
+      <div class="m-lbl">Couleur d'identification</div>
+      <div class="color-swatches" id="colorPicker"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="m-cancel" onclick="closeModal()">Annuler</button>
+      <button class="m-confirm" onclick="addHorse()">Ajouter</button>
+    </div>
+  </div>
+</div>
+<script>
+const COLORS=['#5BAEE8','#87C8F0','#5A9E7A','#D4A855','#B84A2F','#9B6BB5','#E8875B','#6DB8A0'];
+const TASKS_MATIN=[
+  {l:'Vérification générale (oeil vif, posture, blessures)',t:'tm'},
+  {l:'Distribution foin du matin',t:'tm'},
+  {l:'Vérification et remplissage de l\'eau',t:'tm'},
+  {l:'Ration concentrés / compléments',t:'tm'},
+  {l:'Curage des 4 sabots + inspection fourchettes',t:'tm'},
+  {l:'Brossage rapide + vérification de la peau',t:'tm'},
+  {l:'Curage box + vérification paddock',t:'tm'},
+];
+const TASKS_SOIR=[
+  {l:'Observation comportement et appétit',t:'ts'},
+  {l:'Foin du soir + foin de nuit si nécessaire',t:'ts'},
+  {l:'Curage sabots après travail ou sortie',t:'ts'},
+  {l:'Couverture si températures basses',t:'ts'},
+  {l:'Vérification clôtures / sécurité box',t:'ts'},
+];
+const TASKS_HEBDO=[
+  {l:'Nettoyage complet du box (désinfection)',t:'th'},
+  {l:'Nettoyage abreuvoir + désinfection',t:'th'},
+  {l:'Vérification matériel (filets, seaux, mangeoires)',t:'th'},
+  {l:'Contrôle stock foin, paille, concentrés',t:'th'},
+];
+
+const RAPPELS=[
+  {key:'vaccin_gt',icon:'💉',name:'Grippe + Tétanos',freq:'12 mois',months:12},
+  {key:'vaccin_rhino',icon:'🧬',name:'Rhinopneumonie',freq:'6 mois',months:6},
+  {key:'vermi',icon:'🪱',name:'Vermifugation',freq:'6 mois',months:6},
+  {key:'dent',icon:'🦷',name:'Dentisterie',freq:'12 mois',months:12},
+  {key:'mare',icon:'🔨',name:'Maréchalerie',freq:'7 semaines',weeks:7},
+];
+
+const FOOD_STOCKS=[
+  {key:'foin',icon:'🌾',name:'Foin',cls:'sc-foin',color:'#D4A855',unit:'kg',hint:'7–10 kg/jour (500kg)'},
+  {key:'paille',icon:'🟡',name:'Paille',cls:'sc-paille',color:'#E8C47A',unit:'kg',hint:'Litière : 4–6 kg/jour'},
+  {key:'complement',icon:'🧪',name:'Compléments',cls:'sc-complement',color:'#5A9E7A',unit:'kg',hint:'Selon travail & besoins'},
+  {key:'sel',icon:'🧂',name:'Pierre de sel',cls:'sc-sel',color:'#87C8F0',unit:'unité',hint:'Accès libre permanent'},
+  {key:'eau',icon:'💧',name:'Eau / abreuvoir',cls:'sc-eau',color:'#5BAEE8',unit:'L',hint:'20–40 L/jour minimum'},
+];
+
+const MONTHS=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+const PLAN=[
+  [{l:'Vaccination rappel grippe/tétanos',t:'vet'},{l:'Maréchal — parure ou repose',t:'mare'},{l:'Surveiller alimentation / froid',t:'care'}],
+  [{l:'Coproculture printanière',t:'vet'},{l:'Maréchal — parure ou repose',t:'mare'},{l:'Préparer transition herbe printanière',t:'care'}],
+  [{l:'Début pousse herbe — limiter pré',t:'feed'},{l:'Vermifugation si copro positive',t:'vet'},{l:'Maréchal (croissance accélérée)',t:'mare'}],
+  [{l:'Visite dentaire annuelle',t:'vet'},{l:'Début tonte si nécessaire',t:'care'},{l:'Maréchal — parure ou repose',t:'mare'}],
+  [{l:'Vaccination rhinopneumonie',t:'vet'},{l:'Protection anti-mouches',t:'care'},{l:'Ajuster ration (herbe abondante)',t:'feed'}],
+  [{l:'Maréchal — parure ou repose',t:'mare'},{l:'Gestion chaleur : eau fraîche, ombre',t:'care'},{l:'Bilan mi-année si cheval senior',t:'vet'}],
+  [{l:'Surveiller qualité foin stocké',t:'feed'},{l:'Maréchal — parure ou repose',t:'mare'},{l:'Crème solaire sur naseaux roses',t:'care'}],
+  [{l:'Rhinopneumonie rappel (6 mois)',t:'vet'},{l:'Maréchal — parure ou repose',t:'mare'},{l:'Commande foin hiver à anticiper',t:'feed'}],
+  [{l:'2e pousse herbe — vigilance fourbure',t:'feed'},{l:'Coproculture automnale',t:'vet'},{l:'Maréchal — parure ou repose',t:'mare'}],
+  [{l:'Vaccination annuelle grippe/tétanos',t:'vet'},{l:'Première couverture si nuits froides',t:'care'},{l:'Crampons si sol givré',t:'mare'}],
+  [{l:'Vermifugation anti-ténias (praziquantel)',t:'vet'},{l:'Maréchal — parure ou repose',t:'mare'},{l:'Tonte si cheval couvert',t:'care'}],
+  [{l:'Bilan de santé annuel complet',t:'vet'},{l:'Ajuster rations hivernales',t:'feed'},{l:'Vérifier isolation box / ventilation',t:'care'}],
+];
+
+let horses=[], activeHorse=null, activeTab='overview', planFilter='all', selectedColor=COLORS[0];
+let checklists={}, healthLogs={}, mareLogs={}, exoLogs={}, foodLogs={}, stocks={}, bobos={}, rappels={};
+
+function save(){
+  localStorage.setItem('ecurie_v4',JSON.stringify({horses,activeHorse,checklists,healthLogs,mareLogs,exoLogs,foodLogs,stocks,bobos,rappels}));
+}
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem('ecurie_v4')||'{}');
+    horses=d.horses||[]; activeHorse=d.activeHorse||null;
+    checklists=d.checklists||{}; healthLogs=d.healthLogs||{}; mareLogs=d.mareLogs||{};
+    exoLogs=d.exoLogs||{}; foodLogs=d.foodLogs||{}; stocks=d.stocks||{};
+    bobos=d.bobos||{}; rappels=d.rappels||{};
+    if(!activeHorse&&horses.length) activeHorse=horses[0].id;
+  }catch(e){}
+}
+load();
+
+function renderHorseBar(){
+  const bar=document.getElementById('horseBar'); bar.innerHTML='';
+  horses.forEach(function(h){
+    const chip=document.createElement('div');
+    chip.className='horse-chip'+(h.id===activeHorse?' active':'');
+    chip.innerHTML='<div class="chip-dot" style="background:'+h.color+'"></div><span class="chip-name">'+h.name+'</span><button class="chip-del" onclick="event.stopPropagation();deleteHorse(\''+h.id+'\')">×</button>';
+    chip.onclick=function(){activeHorse=h.id;save();renderAll();};
+    bar.appendChild(chip);
+  });
+  const addBtn=document.createElement('button');
+  addBtn.className='add-btn'; addBtn.textContent='＋ Ajouter';
+  addBtn.onclick=openModal; bar.appendChild(addBtn);
+}
+
+function renderOverview(){
+  const grid=document.getElementById('ovGrid');
+  const empty=document.getElementById('ovEmpty');
+  grid.innerHTML='';
+  if(!horses.length){empty.style.display='block';return;}
+  empty.style.display='none';
+  horses.forEach(function(h){
+    const total=TASKS_MATIN.length+TASKS_SOIR.length+TASKS_HEBDO.length;
+    const done=Object.values(checklists[h.id]||{}).filter(Boolean).length;
+    const vetCount=(healthLogs[h.id]||[]).length;
+    const exoCount=(exoLogs[h.id]||[]).length;
+    const openBobos=(bobos[h.id]||[]).filter(function(b){return !b.resolved;}).length;
+    const overdue=checkOverdue(h.id);
+    const card=document.createElement('div');
+    card.className='ov-card';
+    card.innerHTML='<div class="ov-stripe" style="background:'+h.color+'"></div>'
+      +'<div class="ov-name">'+h.name+'</div>'
+      +'<div class="ov-breed">'+(h.breed||'Race non renseignée')+'</div>'
+      +'<div class="ov-stats">'
+      +'<div class="ov-stat"><div class="ov-stat-val">'+done+'/'+total+'</div><div class="ov-stat-lbl">Tâches jour</div></div>'
+      +'<div class="ov-stat"><div class="ov-stat-val">'+vetCount+'</div><div class="ov-stat-lbl">Actes santé</div></div>'
+      +'<div class="ov-stat"><div class="ov-stat-val">'+exoCount+'</div><div class="ov-stat-lbl">Séances</div></div>'
+      +'<div class="ov-stat"><div class="ov-stat-val'+(openBobos?' style="color:#e8a85b"':'')+'">'+openBobos+'</div><div class="ov-stat-lbl">Bobos actifs</div></div>'
+      +'</div>'
+      +(overdue>0?'<div style="margin-top:8px;font-size:10px;color:#e07060;background:rgba(184,74,47,0.1);border:1px solid rgba(184,74,47,0.2);border-radius:7px;padding:5px 8px">⚠️ '+overdue+' rappel'+(overdue>1?'s':'')+' en retard</div>':'')
+      +'<div class="ov-actions">'
+      +'<button class="ov-action" onclick="selectAndGo(\''+h.id+'\',\'quotidien\')">Soins</button>'
+      +'<button class="ov-action" onclick="selectAndGo(\''+h.id+'\',\'sante\')">Santé</button>'
+      +'<button class="ov-action" onclick="selectAndGo(\''+h.id+'\',\'exercices\')">Travail</button>'
+      +'<button class="ov-action danger" onclick="deleteHorse(\''+h.id+'\')">✕</button>'
+      +'</div>';
+    grid.appendChild(card);
+  });
+}
+
+function checkOverdue(hid){
+  let count=0;
+  const r=rappels[hid]||{};
+  const now=new Date();
+  RAPPELS.forEach(function(rp){
+    const dateStr=r[rp.key];
+    if(!dateStr) return;
+    const last=new Date(dateStr);
+    let next=new Date(last);
+    if(rp.months) next.setMonth(next.getMonth()+rp.months);
+    else if(rp.weeks) next.setDate(next.getDate()+rp.weeks*7);
+    if(now>next) count++;
+  });
+  return count;
+}
+
+function selectAndGo(hid,tab){activeHorse=hid;save();showTab(tab);}
+
+/* ───── QUOTIDIEN ───── */
+function renderQuotidien(){
+  const h=horses.find(function(x){return x.id===activeHorse;});
+  document.getElementById('qDot').style.background=h?h.color:'transparent';
+  document.getElementById('qName').textContent=h?h.name:'';
+  const content=document.getElementById('qContent');
+  if(!h){content.innerHTML=emptyHorse();return;}
+  if(!checklists[h.id]) checklists[h.id]={};
+  let html=progressHTML(h.id);
+  html+=buildChecklist('🌅 Matin',TASKS_MATIN,h.id,'m');
+  html+=buildChecklist('🌙 Soir',TASKS_SOIR,h.id,'s');
+  html+=buildChecklist('📅 Hebdomadaire',TASKS_HEBDO,h.id,'w');
+  html+='<button class="reset-btn" onclick="resetChecklist(\''+h.id+'\')">↺ Réinitialiser</button>';
+  content.innerHTML=html;
+  updateProgress(h.id);
+}
+function buildChecklist(title,tasks,hid,prefix){
+  let html='<div class="sub-title">'+title+'</div><div class="checklist">';
+  tasks.forEach(function(t,i){
+    const key=prefix+'_'+i;
+    const done=(checklists[hid]||{})[key];
+    html+='<div class="ci'+(done?' done':'')+'" onclick="toggleCheck(\''+hid+'\',\''+key+'\',this)"><div class="cbox">'+(done?'✓':'')+'</div><span class="clabel">'+t.l+'</span><span class="ctag '+t.t+'">'+(t.t==='tm'?'Matin':t.t==='ts'?'Soir':'Hebdo')+'</span></div>';
+  });
+  return html+'</div>';
+}
+function progressHTML(hid){
+  return '<div class="prog-wrap"><div class="prog-top"><span>Progression du jour</span><span id="pc_'+hid+'">0/0</span></div><div class="prog-bar"><div class="prog-fill" id="pf_'+hid+'" style="width:0%"></div></div></div>';
+}
+function toggleCheck(hid,key,el){
+  if(!checklists[hid]) checklists[hid]={};
+  checklists[hid][key]=!checklists[hid][key];
+  el.classList.toggle('done',checklists[hid][key]);
+  el.querySelector('.cbox').textContent=checklists[hid][key]?'✓':'';
+  save(); updateProgress(hid);
+}
+function updateProgress(hid){
+  const all=TASKS_MATIN.length+TASKS_SOIR.length+TASKS_HEBDO.length;
+  const done=Object.values(checklists[hid]||{}).filter(Boolean).length;
+  const pf=document.getElementById('pf_'+hid);
+  const pc=document.getElementById('pc_'+hid);
+  if(pf) pf.style.width=Math.round(done/all*100)+'%';
+  if(pc) pc.textContent=done+'/'+all;
+}
+function resetChecklist(hid){checklists[hid]={}; save(); renderQuotidien();}
+
+/* ───── SANTÉ ───── */
+function renderSante(){
+  const h=horses.find(function(x){return x.id===activeHorse;});
+  document.getElementById('sDot').style.background=h?h.color:'transparent';
+  document.getElementById('sName').textContent=h?h.name:'';
+  const content=document.getElementById('sContent');
+  if(!h){content.innerHTML=emptyHorse();return;}
+  if(!healthLogs[h.id]) healthLogs[h.id]=[];
+  if(!bobos[h.id]) bobos[h.id]=[];
+  if(!rappels[h.id]) rappels[h.id]={};
+
+  /* RAPPELS VACCINS / VERMI / DENT / MARE */
+  let rappelHTML='<div class="sub-title">📅 Rappels & protocoles — '+h.name+'</div><div class="rappel-grid">';
+  const now=new Date();
+  RAPPELS.forEach(function(rp){
+    const lastStr=rappels[h.id][rp.key]||'';
+    let statusClass='', dateLabel='Jamais enregistré', diffLabel='';
+    if(lastStr){
+      const last=new Date(lastStr);
+      let next=new Date(last);
+      if(rp.months) next.setMonth(next.getMonth()+rp.months);
+      else if(rp.weeks) next.setDate(next.getDate()+rp.weeks*7);
+      const diff=Math.round((next-now)/(1000*60*60*24));
+      if(diff<0){statusClass='overdue';diffLabel='<div class="rcard-date overdue">⚠️ Retard de '+Math.abs(diff)+' j</div>';}
+      else if(diff<=21){statusClass='due';diffLabel='<div class="rcard-date due">Dans '+diff+' j</div>';}
+      else{statusClass='';diffLabel='<div class="rcard-date ok">Dans '+diff+' j</div>';}
+      dateLabel='Dernier : '+fmtDate(lastStr);
+    }
+    rappelHTML+='<div class="rappel-card '+statusClass+'">'
+      +'<div class="rcard-icon">'+rp.icon+'</div>'
+      +'<div class="rcard-name">'+rp.name+'</div>'
+      +'<div class="rcard-freq">Fréquence : '+rp.freq+'</div>'
+      +(diffLabel||'<div class="rcard-date" style="color:rgba(232,244,253,0.3)">Non renseigné</div>')
+      +'<div style="font-size:10px;color:rgba(232,244,253,0.28);margin-top:2px">'+dateLabel+'</div>'
+      +'<input type="date" class="rcard-input" value="'+lastStr+'" onchange="updateRappel(\''+h.id+'\',\''+rp.key+'\',this.value)" title="Date du dernier soin">'
+      +'</div>';
+  });
+  rappelHTML+='</div>';
+
+  /* JOURNAL MÉDICAL */
+  const journalHTML='<div class="sub-title">📋 Journal médical — '+h.name+'</div>'
+    +'<div class="log-form">'
+    +'<div class="log-row"><div><div class="log-lbl">Date</div><input class="log-input" type="date" id="hDate" value="'+today()+'"></div>'
+    +'<div><div class="log-lbl">Type</div><select class="log-select" id="hType">'
+    +'<option value="vaccin">💉 Vaccination</option>'
+    +'<option value="vermi">🪱 Vermifugation</option>'
+    +'<option value="dent">🦷 Dentisterie</option>'
+    +'<option value="visite">🩺 Visite vétérinaire</option>'
+    +'<option value="autre">📝 Autre</option>'
+    +'</select></div></div>'
+    +'<div class="log-row full"><div class="log-lbl">Produit, dose, observations...</div>'
+    +'<textarea class="log-ta" id="hNote" placeholder="Ex : Equip FT 1ml IV — rappel rhinopneumonie — résultat copro négatif..."></textarea></div>'
+    +'<button class="log-submit" onclick="addHealthLog(\''+h.id+'\')">＋ Enregistrer</button></div>'
+    +'<div class="log-entries" id="hEntries">'+renderHealthEntries(h.id)+'</div>';
+
+  /* BOBOS */
+  const boboHTML='<div class="divider"></div>'
+    +'<div class="sub-title">🩹 Petits bobos &amp; blessures — '+h.name+'</div>'
+    +'<div class="log-form">'
+    +'<div class="log-row"><div><div class="log-lbl">Date</div><input class="log-input" type="date" id="bDate" value="'+today()+'"></div>'
+    +'<div><div class="log-lbl">Gravité</div><select class="log-select" id="bSev">'
+    +'<option value="low">🟢 Légère</option>'
+    +'<option value="med">🟡 Modérée</option>'
+    +'<option value="high">🔴 Sérieuse</option>'
+    +'</select></div></div>'
+    +'<div class="log-row"><div><div class="log-lbl">Localisation</div>'
+    +'<input class="log-input" id="bZone" placeholder="Ex : paturon G/A, croupe..."></div>'
+    +'<div><div class="log-lbl">Traitement</div>'
+    +'<input class="log-input" id="bTraitement" placeholder="Ex : Bétadine, compresse..."></div></div>'
+    +'<div class="log-row full"><div class="log-lbl">Description & observations</div>'
+    +'<textarea class="log-ta" id="bDesc" placeholder="Ex : Petite coupure superficielle, peau intacte sous le bourrelet..."></textarea></div>'
+    +'<button class="log-submit" onclick="addBobo(\''+h.id+'\')">＋ Ajouter le bobo</button></div>'
+    +'<div class="bobo-list" id="boboList">'+renderBobos(h.id)+'</div>';
+
+  /* URGENCES + CONSTANTES */
+  const refHTML='<div class="divider"></div>'
+    +'<div class="alert-card"><span class="alert-icon">🚨</span><div><div class="alert-title">Signes d\'urgence vétérinaire</div>'
+    +'<div class="alert-body">Colique · Boiterie soudaine · Plaie profonde · Difficultés respiratoires · Œdème important · Couché sans se relever · Temp. >38,5°C ou <37°C · Diarrhée abondante · Refus de boire</div></div></div>'
+    +'<div class="sub-title">📊 Constantes normales</div>'
+    +'<div class="const-grid">'
+    +'<div class="const-item"><div class="const-val">37,5–38,5°C</div><div class="const-lbl">Température</div></div>'
+    +'<div class="const-item"><div class="const-val">28–44 bpm</div><div class="const-lbl">Fréquence cardiaque</div></div>'
+    +'<div class="const-item"><div class="const-val">8–16/min</div><div class="const-lbl">Respiration</div></div>'
+    +'<div class="const-item"><div class="const-val">&lt; 2 sec</div><div class="const-lbl">Recoloration</div></div>'
+    +'</div>';
+
+  content.innerHTML=rappelHTML+journalHTML+boboHTML+refHTML;
+}
+
+function updateRappel(hid,key,val){
+  if(!rappels[hid]) rappels[hid]={};
+  rappels[hid][key]=val;
+  save(); renderSante();
+}
+function renderHealthEntries(hid){
+  const entries=healthLogs[hid]||[];
+  if(!entries.length) return '<div class="no-entries">Aucune entrée — commencez à enregistrer les visites et soins.</div>';
+  const labels={vaccin:'Vaccination',vermi:'Vermifugation',dent:'Dentisterie',visite:'Visite vét.',autre:'Autre'};
+  return entries.slice().reverse().map(function(e,ri){
+    const i=entries.length-1-ri;
+    return '<div class="log-entry"><div class="log-entry-top"><span class="let t-'+e.type+'">'+(labels[e.type]||e.type)+'</span><div style="display:flex;align-items:center"><span class="log-date">'+fmtDate(e.date)+'</span><button class="del-log" onclick="delHealthLog(\''+hid+'\','+i+')">×</button></div></div>'+(e.note?'<div class="log-note">'+e.note+'</div>':'')+'</div>';
+  }).join('');
+}
+function renderBobos(hid){
+  const list=bobos[hid]||[];
+  if(!list.length) return '<div class="no-entries">Aucun bobo enregistré.</div>';
+  const sevLabel={low:'Légère',med:'Modérée',high:'Sérieuse'};
+  return list.slice().reverse().map(function(b,ri){
+    const i=list.length-1-ri;
+    return '<div class="bobo-item'+(b.resolved?' resolved':'')+'"><div style="flex:1">'
+      +'<div class="bobo-txt">'+(b.zone?'<strong>'+b.zone+'</strong> — ':'')+b.desc+'</div>'
+      +(b.traitement?'<div class="bobo-date">💊 '+b.traitement+'</div>':'')
+      +'<div style="display:flex;align-items:center;gap:6px;margin-top:3px">'
+      +'<span class="bobo-sev sev-'+(b.sev||'low')+'">'+(sevLabel[b.sev||'low'])+'</span>'
+      +'<span class="bobo-date">'+fmtDate(b.date)+'</span></div></div>'
+      +'<div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end">'
+      +'<span class="bobo-status '+(b.resolved?'resolved':'open')+'" onclick="toggleBobo(\''+hid+'\','+i+')">'+(b.resolved?'✓ Résolu':'En cours')+'</span>'
+      +'<button class="del-log" onclick="delBobo(\''+hid+'\','+i+')">×</button></div></div>';
+  }).join('');
+}
+function addHealthLog(hid){
+  const date=document.getElementById('hDate').value;
+  const type=document.getElementById('hType').value;
+  const note=document.getElementById('hNote').value.trim();
+  if(!date) return;
+  if(!healthLogs[hid]) healthLogs[hid]=[];
+  healthLogs[hid].push({date,type,note});
+  // auto-update rappel date
+  const rmap={vaccin:type==='vaccin'?null:null,vermi:'vermi',dent:'dent',visite:null};
+  if(type==='vaccin'||type==='vermi'||type==='dent'){
+    const rkey=type==='vaccin'?'vaccin_gt':type;
+    if(!rappels[hid]) rappels[hid]={};
+    rappels[hid][rkey]=date;
+  }
+  document.getElementById('hNote').value='';
+  save(); renderSante();
+}
+function delHealthLog(hid,idx){healthLogs[hid].splice(idx,1); save(); renderSante();}
+function addBobo(hid){
+  const date=document.getElementById('bDate').value;
+  const sev=document.getElementById('bSev').value;
+  const zone=document.getElementById('bZone').value.trim();
+  const traitement=document.getElementById('bTraitement').value.trim();
+  const desc=document.getElementById('bDesc').value.trim();
+  if(!desc&&!zone) return;
+  if(!bobos[hid]) bobos[hid]=[];
+  bobos[hid].push({date,sev,zone,traitement,desc,resolved:false});
+  document.getElementById('bZone').value='';
+  document.getElementById('bTraitement').value='';
+  document.getElementById('bDesc').value='';
+  save(); renderSante();
+}
+function toggleBobo(hid,idx){
+  const list=bobos[hid]||[];
+  const ri=list.length-1-idx;
+  list[ri].resolved=!list[ri].resolved;
+  save(); renderSante();
+}
+function delBobo(hid,idx){bobos[hid].splice(bobos[hid].length-1-idx,1); save(); renderSante();}
+
+/* ───── NOURRITURE ───── */
+function renderNourriture(){
+  const h=horses.find(function(x){return x.id===activeHorse;});
+  document.getElementById('nDot').style.background=h?h.color:'transparent';
+  document.getElementById('nName').textContent=h?h.name:'';
+  const content=document.getElementById('nContent');
+  if(!h){content.innerHTML=emptyHorse();return;}
+  if(!stocks[h.id]) stocks[h.id]={foin:80,paille:60,complement:50,sel:70,eau:90};
+  if(!foodLogs[h.id]) foodLogs[h.id]=[];
+  const s=stocks[h.id];
+
+  /* STOCKS */
+  let stockHTML='<div class="sub-title">📦 Niveaux de stocks</div><div class="stock-grid">';
+  FOOD_STOCKS.forEach(function(fs){
+    const pct=s[fs.key]||0;
+    const color=pct>60?fs.color:pct>30?'#E8875B':'#B84A2F';
+    stockHTML+='<div class="stock-card '+fs.cls+'">'
+      +'<div class="stock-icon">'+fs.icon+'</div>'
+      +'<div class="stock-name">'+fs.name+'</div>'
+      +'<div style="font-size:9px;color:rgba(232,244,253,0.3);margin-bottom:5px">'+fs.hint+'</div>'
+      +'<div class="stock-level"><div class="stock-bar-wrap"><div class="stock-bar-fill" id="sb_'+h.id+'_'+fs.key+'" style="width:'+pct+'%;background:'+color+'"></div></div>'
+      +'<div class="stock-pct" id="sp_'+h.id+'_'+fs.key+'">'+pct+'%</div></div>'
+      +'<div class="stock-edit"><input type="range" class="stock-range" min="0" max="100" value="'+pct+'" oninput="updateStock(\''+h.id+'\',\''+fs.key+'\',\''+fs.color+'\',this.value)"></div>'
+      +(pct<25?'<div class="stock-note">⚠️ Stock faible — commander</div>':'')
+      +'</div>';
+  });
+  stockHTML+='</div>';
+
+  /* JOURNAL RATIONS */
+  const rationsHTML='<div class="divider"></div>'
+    +'<div class="sub-title">🍽️ Journal des rations — '+h.name+'</div>'
+    +'<div class="log-form">'
+    +'<div class="log-row"><div><div class="log-lbl">Date</div><input class="log-input" type="date" id="fDate" value="'+today()+'"></div>'
+    +'<div><div class="log-lbl">Aliment</div><select class="log-select" id="fType">'
+    +'<option value="foin">🌾 Foin</option>'
+    +'<option value="paille">🟡 Paille</option>'
+    +'<option value="complement">🧪 Complément alimentaire</option>'
+    +'<option value="sel">🧂 Pierre de sel</option>'
+    +'<option value="eau">💧 Eau / abreuvoir</option>'
+    +'</select></div></div>'
+    +'<div class="log-row"><div><div class="log-lbl">Quantité</div>'
+    +'<input class="log-input" type="number" id="fQty" placeholder="Ex : 6" step="0.5" min="0"></div>'
+    +'<div><div class="log-lbl">Unité</div><select class="log-select" id="fUnit">'
+    +'<option value="kg">kg</option><option value="L">L</option><option value="g">g</option><option value="unité">unité</option>'
+    +'</select></div></div>'
+    +'<div class="log-row full"><div class="log-lbl">Observations (qualité, refus, appétit...)</div>'
+    +'<textarea class="log-ta" id="fNote" placeholder="Ex : A bien mangé · Foin de prairie distribué matin + soir · Pierre de sel renouvelée..."></textarea></div>'
+    +'<button class="log-submit" onclick="addFoodLog(\''+h.id+'\')">＋ Enregistrer la ration</button></div>'
+    +'<div class="log-entries" id="fEntries">'+renderFoodEntries(h.id)+'</div>';
+
+  /* REPÈRES */
+  const repHTML='<div class="divider"></div>'
+    +'<div class="sub-title">📖 Repères nutritionnels</div>'
+    +'<div class="cards">'
+    +'<div class="card"><div class="card-hd"><span class="card-icon">🌾</span><div><div class="card-title">Foin — base alimentaire</div><div class="card-freq">Accès permanent ou 3 repas/j</div></div></div><div class="card-body">1,5–2% du poids vif/jour. Cheval 500 kg = 7,5–10 kg. Foin sec, odorant, sans moisissures. Répartir en plusieurs repas pour limiter les ulcères.</div></div>'
+    +'<div class="card"><div class="card-hd"><span class="card-icon">🟡</span><div><div class="card-title">Paille — litière & complément</div><div class="card-freq">4–6 kg/jour pour litière</div></div></div><div class="card-body">Litière : 4–6 kg/jour selon box. La paille de blé peut compléter la ration fourragère si cheval en surpoids. Éviter la paille moisie ou trop poussiéreuse.</div></div>'
+    +'<div class="card"><div class="card-hd"><span class="card-icon">🧪</span><div><div class="card-title">Compléments alimentaires</div><div class="card-freq">Selon travail & besoins</div></div></div><div class="card-body">Granulés selon intensité du travail. Vitamines et minéraux si carence identifiée. Tout changement de ration doit être progressif sur 10–15 jours.</div></div>'
+    +'<div class="card"><div class="card-hd"><span class="card-icon">🧂</span><div><div class="card-title">Pierre de sel</div><div class="card-freq">Accès libre et permanent</div></div></div><div class="card-body">Apporte sodium, chlore et oligo-éléments. À disposition en libre-service en permanence. Renouveler dès qu\'elle est usée ou souillée. Indispensable en été (transpiration).</div></div>'
+    +'<div class="card"><div class="card-hd"><span class="card-icon">💧</span><div><div class="card-title">Eau — accès permanent</div><div class="card-freq">20–40 L/jour minimum</div></div></div><div class="card-body">Eau fraîche et propre à volonté. Nettoyer l\'abreuvoir chaque semaine. En hiver, éviter l\'eau glacée (peut réduire la consommation et favoriser les coliques). 40+ L en été ou après effort.</div></div>'
+    +'</div>';
+
+  content.innerHTML=stockHTML+rationsHTML+repHTML;
+}
+function updateStock(hid,key,baseColor,val){
+  if(!stocks[hid]) stocks[hid]={};
+  stocks[hid][key]=parseInt(val); save();
+  const color=val>60?baseColor:val>30?'#E8875B':'#B84A2F';
+  const fill=document.getElementById('sb_'+hid+'_'+key);
+  const pct=document.getElementById('sp_'+hid+'_'+key);
+  if(fill){fill.style.width=val+'%;'; fill.style.background=color;}
+  if(pct) pct.textContent=val+'%';
+}
+function renderFoodEntries(hid){
+  const entries=foodLogs[hid]||[];
+  if(!entries.length) return '<div class="no-entries">Aucune ration enregistrée.</div>';
+  const icons={foin:'🌾',paille:'🟡',complement:'🧪',sel:'🧂',eau:'💧'};
+  const labels={foin:'Foin',paille:'Paille',complement:'Complément',sel:'Pierre de sel',eau:'Eau'};
+  return entries.slice().reverse().map(function(e,ri){
+    const i=entries.length-1-ri;
+    const qtyLabel=e.qty?(e.qty+' '+(e.unit||'kg')+' — '):'';
+    return '<div class="log-entry"><div class="log-entry-top"><span class="let t-'+(e.type||'foin')+'">'+(icons[e.type]||'🌾')+' '+(labels[e.type]||e.type)+'</span><div style="display:flex;align-items:center;gap:6px">'+(e.qty?'<span style="font-size:10px;color:var(--accent);font-weight:500">'+e.qty+' '+(e.unit||'kg')+'</span>':'')+'<span class="log-date">'+fmtDate(e.date)+'</span><button class="del-log" onclick="delFoodLog(\''+hid+'\','+i+')">×</button></div></div>'+(e.note?'<div class="log-note">'+e.note+'</div>':'')+'</div>';
+  }).join('');
+}
+function addFoodLog(hid){
+  const date=document.getElementById('fDate').value;
+  const type=document.getElementById('fType').value;
+  const qty=document.getElementById('fQty').value;
+  const unit=document.getElementById('fUnit').value;
+  const note=document.getElementById('fNote').value.trim();
+  if(!date) return;
+  if(!foodLogs[hid]) foodLogs[hid]=[];
+  foodLogs[hid].push({date,type,qty,unit,note});
+  document.getElementById('fQty').value='';
+  document.getElementById('fNote').value='';
+  save(); renderNourriture();
+}
+function delFoodLog(hid,idx){foodLogs[hid].splice(foodLogs[hid].length-1-idx,1); save(); renderNourriture();}
+
+/* ───── EXERCICES ───── */
+let exoIntensiteSelected='med';
+function renderExercices(){
+  const h=horses.find(function(x){return x.id===activeHorse;});
+  document.getElementById('eDot').style.background=h?h.color:'transparent';
+  document.getElementById('eName').textContent=h?h.name:'';
+  const content=document.getElementById('eContent');
+  if(!h){content.innerHTML=emptyHorse();return;}
+  if(!exoLogs[h.id]) exoLogs[h.id]=[];
+  const logs=exoLogs[h.id];
+  const weekAgo=new Date(); weekAgo.setDate(weekAgo.getDate()-7);
+  const weekLogs=logs.filter(function(e){return new Date(e.date)>=weekAgo;});
+  const weekMins=weekLogs.reduce(function(a,e){return a+(parseInt(e.duree)||0);},0);
+  const cnt={monte:0,longe:0,tap:0,balade:0};
+  logs.forEach(function(e){if(cnt[e.type]!==undefined) cnt[e.type]++;});
+  const totalMins=logs.reduce(function(a,e){return a+(parseInt(e.duree)||0);},0);
+
+  content.innerHTML='<div class="exo-stats">'
+    +'<div class="exo-stat"><div class="exo-val">'+logs.length+'</div><div class="exo-lbl">Total séances</div></div>'
+    +'<div class="exo-stat"><div class="exo-val">'+weekMins+'<span style="font-size:10px"> min</span></div><div class="exo-lbl">7 derniers jours</div></div>'
+    +'<div class="exo-stat"><div class="exo-val">'+cnt.monte+'</div><div class="exo-lbl">Monté</div></div>'
+    +'<div class="exo-stat"><div class="exo-val">'+cnt.longe+'</div><div class="exo-lbl">Longe</div></div>'
+    +'<div class="exo-stat"><div class="exo-val">'+cnt.tap+'</div><div class="exo-lbl">TAP</div></div>'
+    +'<div class="exo-stat"><div class="exo-val">'+cnt.balade+'</div><div class="exo-lbl">Balade</div></div>'
+    +'</div>'
+    +'<div class="sub-title">➕ Enregistrer une séance — '+h.name+'</div>'
+    +'<div class="log-form">'
+    +'<div class="log-row thirds"><div><div class="log-lbl">Date</div><input class="log-input" type="date" id="eDate" value="'+today()+'"></div>'
+    +'<div><div class="log-lbl">Type de travail</div><select class="log-select" id="eType">'
+    +'<option value="monte">🏇 Travail monté</option>'
+    +'<option value="longe">⭕ Travail à la longe</option>'
+    +'<option value="tap">🚶 TAP — travail à pied</option>'
+    +'<option value="balade">🌿 Balade / trotting</option>'
+    +'</select></div>'
+    +'<div><div class="log-lbl">Durée (minutes)</div><input class="log-input" type="number" id="eDuree" placeholder="Ex : 45" min="1" max="300"></div></div>'
+    +'<div class="log-row full"><div class="log-lbl">Intensité</div>'
+    +'<div class="intensite-row" id="intRow">'
+    +'<button class="int-btn" id="int-low" onclick="setIntens(\'low\')">🟢 Légère</button>'
+    +'<button class="int-btn sel-med" id="int-med" onclick="setIntens(\'med\')">🔵 Modérée</button>'
+    +'<button class="int-btn" id="int-high" onclick="setIntens(\'high\')">🔴 Intense</button>'
+    +'</div></div>'
+    +'<div class="log-row full"><div class="log-lbl">Allures, observations, ressentis...</div>'
+    +'<textarea class="log-ta" id="eNote" placeholder="Ex : Pas 10\' — trot 20\' — galop transitions · Cheval attentif · Bonne impulsion · Travail latéraux..."></textarea></div>'
+    +'<button class="log-submit" onclick="addExoLog(\''+h.id+'\')">＋ Enregistrer la séance</button></div>'
+    +'<div class="log-entries" id="eEntries">'+renderExoEntries(h.id)+'</div>'
+    +'<div class="divider"></div>'
+    +'<div class="sub-title">📖 Référence — Types de travail</div>'
+    +'<div class="cards">'
+    +'<div class="card"><div class="card-hd"><span class="card-icon">🏇</span><div><div class="card-title">Travail monté</div><div class="card-freq">Selon programme d\'entraînement</div></div></div><div class="card-body">Dressage, saut, cross, randonnée. Échauffement minimum 10 min au pas. Retour au calme 10–15 min après effort. Varier les séances pour garder le cheval frais mentalement.</div></div>'
+    +'<div class="card"><div class="card-hd"><span class="card-icon">⭕</span><div><div class="card-title">Travail à la longe</div><div class="card-freq">2–3× par semaine idéalement</div></div></div><div class="card-body">Développe l\'équilibre et la musculature sans le poids du cavalier. Durée max 20–30 min. Toujours alterner les deux sens. Excellent pour l\'échauffement ou la récupération active.</div></div>'
+    +'<div class="card"><div class="card-hd"><span class="card-icon">🚶</span><div><div class="card-title">TAP — Travail à pied</div><div class="card-freq">Relation & légèreté</div></div></div><div class="card-body">Travail en main, éthologie, cessions, pirouettes, reculer. Renforce la confiance et la légèreté. Idéal en récupération, cheval légèrement blessé, ou mauvais temps.</div></div>'
+    +'<div class="card"><div class="card-hd"><span class="card-icon">🌿</span><div><div class="card-title">Balade / trotting</div><div class="card-freq">Récupération active</div></div></div><div class="card-body">Sorties en extérieur sur terrain varié. Le trotting en ligne droite est excellent pour la résistance cardiovasculaire et la musculature dorsale. Très bénéfique mentalement.</div></div>'
+    +'</div>';
+  updateIntensUI();
+}
+function setIntens(v){
+  exoIntensiteSelected=v; updateIntensUI();
+}
+function updateIntensUI(){
+  ['low','med','high'].forEach(function(v){
+    const btn=document.getElementById('int-'+v);
+    if(!btn) return;
+    btn.className='int-btn'+(exoIntensiteSelected===v?' sel-'+v:'');
+  });
+}
+function renderExoEntries(hid){
+  const entries=exoLogs[hid]||[];
+  if(!entries.length) return '<div class="no-entries">Aucune séance enregistrée.</div>';
+  const icons={monte:'🏇',longe:'⭕',tap:'🚶',balade:'🌿'};
+  const labels={monte:'Travail monté',longe:'Longe',tap:'TAP',balade:'Balade'};
+  const intColors={low:'#8dcca8',med:'var(--accent)',high:'#e07060'};
+  const intLabels={low:'Légère',med:'Modérée',high:'Intense'};
+  return entries.slice().reverse().map(function(e,ri){
+    const i=entries.length-1-ri;
+    return '<div class="log-entry"><div class="log-entry-top"><span class="let t-'+e.type+'">'+(icons[e.type]||'')+' '+(labels[e.type]||e.type)+'</span>'
+      +'<div style="display:flex;align-items:center;gap:6px">'
+      +(e.intensite?'<span style="font-size:9px;color:'+intColors[e.intensite]+';font-weight:500">'+intLabels[e.intensite]+'</span>':'')
+      +(e.duree?'<span style="font-size:10px;color:var(--accent);font-weight:500">'+e.duree+' min</span>':'')
+      +'<span class="log-date">'+fmtDate(e.date)+'</span>'
+      +'<button class="del-log" onclick="delExoLog(\''+hid+'\','+i+')">×</button></div></div>'
+      +(e.note?'<div class="log-note">'+e.note+'</div>':'')
+      +'</div>';
+  }).join('');
+}
+function addExoLog(hid){
+  const date=document.getElementById('eDate').value;
+  const type=document.getElementById('eType').value;
+  const duree=document.getElementById('eDuree').value;
+  const note=document.getElementById('eNote').value.trim();
+  if(!date) return;
+  if(!exoLogs[hid]) exoLogs[hid]=[];
+  exoLogs[hid].push({date,type,duree,intensite:exoIntensiteSelected,note});
+  document.getElementById('eDuree').value='';
+  document.getElementById('eNote').value='';
+  save(); renderExercices();
+}
+function delExoLog(hid,idx){exoLogs[hid].splice(exoLogs[hid].length-1-idx,1); save(); renderExercices();}
+
+/* ───── MARÉCHALERIE ───── */
+function renderMare(){
+  const h=horses.find(function(x){return x.id===activeHorse;});
+  document.getElementById('mDot').style.background=h?h.color:'transparent';
+  document.getElementById('mName').textContent=h?h.name:'';
+  const content=document.getElementById('mContent');
+  if(!h){content.innerHTML=emptyHorse();return;}
+  if(!mareLogs[h.id]) mareLogs[h.id]=[];
+
+  const lastMare=(rappels[h.id]||{}).mare||'';
+  let nextLabel='';
+  if(lastMare){
+    const next=new Date(lastMare); next.setDate(next.getDate()+49);
+    const diff=Math.round((next-new Date())/(1000*60*60*24));
+    if(diff<0) nextLabel='<div style="color:#e07060;font-size:11px;margin-top:5px">⚠️ Retard de '+Math.abs(diff)+' jours</div>';
+    else if(diff<=7) nextLabel='<div style="color:var(--straw);font-size:11px;margin-top:5px">⏰ Prochain RDV dans '+diff+' j</div>';
+    else nextLabel='<div style="color:var(--sage);font-size:11px;margin-top:5px">✓ Prochain RDV dans '+diff+' j</div>';
+  }
+
+  content.innerHTML='<div class="sub-title">📋 Journal maréchalerie — '+h.name+'</div>'
+    +(lastMare?'<div style="background:rgba(91,174,232,0.07);border:1px solid rgba(91,174,232,0.14);border-radius:9px;padding:10px 12px;margin-bottom:12px;font-size:11px;color:rgba(232,244,253,0.6)">Dernier passage : <strong style="color:var(--cream)">'+fmtDate(lastMare)+'</strong>'+nextLabel+'</div>':'')
+    +'<div class="log-form">'
+    +'<div class="log-row"><div><div class="log-lbl">Date</div><input class="log-input" type="date" id="mrDate" value="'+today()+'"></div>'
+    +'<div><div class="log-lbl">Type</div><select class="log-select" id="mrType">'
+    +'<option value="parure">✂️ Parure</option>'
+    +'<option value="repose">🔧 Repose de fers</option>'
+    +'<option value="neuf">🆕 Ferrage neuf</option>'
+    +'<option value="pied_nu">🌿 Pied nu</option>'
+    +'</select></div></div>'
+    +'<div class="log-row full"><div class="log-lbl">Notes (taille fers, observations podales, prochain RDV...)</div>'
+    +'<textarea class="log-ta" id="mrNote" placeholder="Ex : Fers T3 — Fourchette G/A à surveiller · Parure équilibrée · Prochain RDV dans 7 semaines..."></textarea></div>'
+    +'<button class="log-submit" onclick="addMareLog(\''+h.id+'\')">＋ Enregistrer le passage</button></div>'
+    +'<div class="log-entries" id="mrEntries">'+renderMareEntries(h.id)+'</div>'
+    +'<div class="divider"></div>'
+    +'<div class="sub-title">📖 Référence — Cycles & soins</div>'
+    +'<div class="cards">'
+    +'<div class="card"><div class="card-hd"><span class="card-icon">🐎</span><div><div class="card-title">Cheval ferré</div><div class="card-freq">Toutes les 6–8 semaines</div></div></div><div class="card-body">Été : 6 semaines (croissance rapide). Hiver : jusqu\'à 8–9 sem. Prévoir crampons si sol glissant/givré.</div></div>'
+    +'<div class="card"><div class="card-hd"><span class="card-icon">🌿</span><div><div class="card-title">Pied nu</div><div class="card-freq">Toutes les 6–10 semaines</div></div></div><div class="card-body">Parure régulière pour maintenir l\'équilibre podal. Transition pied nu : suivi renforcé pendant les 6 premiers mois.</div></div>'
+    +'<div class="card"><div class="card-hd"><span class="card-icon">🧴</span><div><div class="card-title">Entretien quotidien</div><div class="card-freq">2× par jour</div></div></div><div class="card-body">Curage des 4 pieds matin et soir. Inspecter fourchette (thrush), sole (abcès), muraille (fissures). Graisser selon saison : hydratant en été, imperméabilisant en hiver.</div></div>'
+    +'<div class="card"><div class="card-hd"><span class="card-icon">⚠️</span><div><div class="card-title">Fourbure — vigilance</div><div class="card-freq">Printemps & automne</div></div></div><div class="card-body">Limiter l\'accès au pré lors des pousses d\'herbe (mars–mai, sept). Signes : appui sur les talons, chaleur des sabots, pouls digités forts, refus de se déplacer.</div></div>'
+    +'</div>';
+}
+function renderMareEntries(hid){
+  const entries=mareLogs[hid]||[];
+  if(!entries.length) return '<div class="no-entries">Aucun passage enregistré.</div>';
+  const labels={parure:'Parure',repose:'Repose de fers',neuf:'Ferrage neuf',pied_nu:'Pied nu'};
+  return entries.slice().reverse().map(function(e,ri){
+    const i=entries.length-1-ri;
+    return '<div class="log-entry"><div class="log-entry-top"><span class="let t-mare">'+(labels[e.type]||e.type)+'</span><div style="display:flex;align-items:center"><span class="log-date">'+fmtDate(e.date)+'</span><button class="del-log" onclick="delMareLog(\''+hid+'\','+i+')">×</button></div></div>'+(e.note?'<div class="log-note">'+e.note+'</div>':'')+'</div>';
+  }).join('');
+}
+function addMareLog(hid){
+  const date=document.getElementById('mrDate').value;
+  const type=document.getElementById('mrType').value;
+  const note=document.getElementById('mrNote').value.trim();
+  if(!date) return;
+  if(!mareLogs[hid]) mareLogs[hid]=[];
+  mareLogs[hid].push({date,type,note});
+  if(!rappels[hid]) rappels[hid]={};
+  rappels[hid].mare=date;
+  document.getElementById('mrNote').value='';
+  save(); renderMare();
+}
+function delMareLog(hid,idx){mareLogs[hid].splice(mareLogs[hid].length-1-idx,1); save(); renderMare();}
+
+/* ───── PLANNING ───── */
+function renderPlanning(){
+  const filterDiv=document.getElementById('planFilter');
+  const calDiv=document.getElementById('calGrid');
+  filterDiv.innerHTML='';
+  const allBtn=document.createElement('button');
+  allBtn.className='filter-btn'+(planFilter==='all'?' active':'');
+  allBtn.textContent="Toute l'écurie";
+  allBtn.onclick=function(){planFilter='all';renderPlanning();};
+  filterDiv.appendChild(allBtn);
+  horses.forEach(function(h){
+    const btn=document.createElement('button');
+    btn.className='filter-btn'+(planFilter===h.id?' active':'');
+    btn.innerHTML='<div class="filter-fdot" style="background:'+h.color+'"></div>'+h.name;
+    btn.onclick=function(){planFilter=h.id;renderPlanning();};
+    filterDiv.appendChild(btn);
+  });
+  if(!horses.length){
+    calDiv.innerHTML='<div class="empty" style="grid-column:1/-1"><div class="empty-icon">📅</div><h3>Aucun cheval</h3><p>Ajoutez un cheval pour voir le planning.</p><button class="ebtn" onclick="openModal()">+ Ajouter</button></div>';
+    return;
+  }
+  const filtered=planFilter==='all'?horses:horses.filter(function(x){return x.id===planFilter;});
+  calDiv.innerHTML='';
+  MONTHS.forEach(function(month,mi){
+    const cell=document.createElement('div');
+    cell.className='cal-month';
+    let tasks='';
+    filtered.forEach(function(h){
+      PLAN[mi].forEach(function(task){
+        const dc={vet:'dv',mare:'dm',care:'dc',feed:'df'}[task.t];
+        const htag=filtered.length>1?'<span class="horse-tag" style="background:'+h.color+'22;color:'+h.color+'">'+h.name+'</span>':'';
+        tasks+='<div class="cal-task"><div class="cal-dot '+dc+'"></div><div class="cal-txt">'+task.l+'</div>'+htag+'</div>';
+      });
+    });
+    if(!tasks) tasks='<div style="font-size:10px;color:rgba(232,244,253,0.2);padding:3px 0">—</div>';
+    cell.innerHTML='<div class="cal-mname">'+month+'</div>'+tasks;
+    calDiv.appendChild(cell);
+  });
+}
+
+/* ───── MODAL & CRUD ───── */
+function openModal(){
+  document.getElementById('mHorseName').value='';
+  document.getElementById('mHorseBreed').value='';
+  selectedColor=COLORS[horses.length%COLORS.length];
+  renderColorPicker();
+  document.getElementById('modal').classList.add('open');
+  setTimeout(function(){document.getElementById('mHorseName').focus();},120);
+}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+function renderColorPicker(){
+  const p=document.getElementById('colorPicker'); p.innerHTML='';
+  COLORS.forEach(function(c){
+    const sw=document.createElement('div');
+    sw.className='cswatch'+(c===selectedColor?' selected':'');
+    sw.style.background=c;
+    sw.onclick=function(){selectedColor=c;renderColorPicker();};
+    p.appendChild(sw);
+  });
+}
+function addHorse(){
+  const name=document.getElementById('mHorseName').value.trim();
+  if(!name){document.getElementById('mHorseName').style.borderColor='var(--rust)';return;}
+  const breed=document.getElementById('mHorseBreed').value.trim();
+  const id='h_'+Date.now();
+  horses.push({id,name,breed,color:selectedColor});
+  activeHorse=id; save(); closeModal(); renderAll();
+}
+function deleteHorse(id){
+  if(!confirm('Supprimer ce cheval et toutes ses données ?')) return;
+  horses=horses.filter(function(h){return h.id!==id;});
+  [checklists,healthLogs,mareLogs,exoLogs,foodLogs,stocks,bobos,rappels].forEach(function(obj){delete obj[id];});
+  if(activeHorse===id) activeHorse=horses.length?horses[0].id:null;
+  save(); renderAll();
+}
+
+/* ───── NAV ───── */
+function showTab(id){
+  activeTab=id;
+  document.querySelectorAll('.section').forEach(function(s){s.classList.remove('active');});
+  document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active');});
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(function(b){
+    if(b.getAttribute('onclick')&&b.getAttribute('onclick').includes("'"+id+"'")) b.classList.add('active');
+  });
+  if(id==='overview') renderOverview();
+  else if(id==='quotidien') renderQuotidien();
+  else if(id==='sante') renderSante();
+  else if(id==='nourriture') renderNourriture();
+  else if(id==='exercices') renderExercices();
+  else if(id==='marechalerie') renderMare();
+  else if(id==='planning') renderPlanning();
+  else if(id==='backup') renderBackup();
+}
+function renderAll(){
+  renderHorseBar(); renderOverview();
+  if(activeTab==='quotidien') renderQuotidien();
+  else if(activeTab==='sante') renderSante();
+  else if(activeTab==='nourriture') renderNourriture();
+  else if(activeTab==='exercices') renderExercices();
+  else if(activeTab==='marechalerie') renderMare();
+  else if(activeTab==='planning') renderPlanning();
+}
+
+/* ───── BACKUP ───── */
+let bkHistory=JSON.parse(localStorage.getItem('ecurie_bk_history')||'[]');
+
+function renderBackup(){
+  const data=JSON.parse(localStorage.getItem('ecurie_v4')||'{}');
+  const nbHorses=(data.horses||[]).length;
+  const nbSoins=Object.values(data.healthLogs||{}).reduce(function(a,v){return a+v.length;},0);
+  const nbExo=Object.values(data.exoLogs||{}).reduce(function(a,v){return a+v.length;},0);
+  const nbBobos=Object.values(data.bobos||{}).reduce(function(a,v){return a+v.length;},0);
+  const nbMare=Object.values(data.mareLogs||{}).reduce(function(a,v){return a+v.length;},0);
+  const rawSize=localStorage.getItem('ecurie_v4')||'';
+  const sizeKb=(new Blob([rawSize]).size/1024).toFixed(1);
+
+  const histHTML=bkHistory.length
+    ?bkHistory.slice().reverse().map(function(h){
+        return '<div class="bk-hist-item"><span class="bk-hist-name">📄 '+h.name+'</span><span class="bk-hist-date">'+h.date+'</span></div>';
+      }).join('')
+    :'<div style="font-size:11px;color:rgba(232,244,253,0.22);text-align:center;padding:10px 0">Aucune sauvegarde effectuée</div>';
+
+  document.getElementById('backupContent').innerHTML=
+    '<div class="bk-info">'
+    +'<div class="bk-info-row"><span class="bk-info-lbl">🐎 Chevaux enregistrés</span><span class="bk-info-val">'+nbHorses+'</span></div>'
+    +'<div class="bk-info-row"><span class="bk-info-lbl">🩺 Actes de santé</span><span class="bk-info-val">'+nbSoins+'</span></div>'
+    +'<div class="bk-info-row"><span class="bk-info-lbl">🏇 Séances d\'exercice</span><span class="bk-info-val">'+nbExo+'</span></div>'
+    +'<div class="bk-info-row"><span class="bk-info-lbl">🩹 Bobos enregistrés</span><span class="bk-info-val">'+nbBobos+'</span></div>'
+    +'<div class="bk-info-row"><span class="bk-info-lbl">🔨 Passages maréchal</span><span class="bk-info-val">'+nbMare+'</span></div>'
+    +'<div class="bk-info-row" style="border-top:1px solid rgba(91,174,232,0.1);margin-top:4px;padding-top:7px"><span class="bk-info-lbl">💾 Taille des données</span><span class="bk-info-val">'+sizeKb+' Ko</span></div>'
+    +'</div>'
+
+    +'<div class="bk-grid">'
+
+    // EXPORT JSON
+    +'<div class="bk-card">'
+    +'<div><div class="bk-icon">📤</div><div class="bk-title">Exporter les données</div></div>'
+    +'<div class="bk-desc">Télécharge un fichier <strong style="color:var(--accent)">.json</strong> avec tous vos chevaux, historiques de santé, exercices, maréchalerie et stocks.</div>'
+    +'<button class="bk-btn" onclick="exportData()">⬇ Télécharger la sauvegarde</button>'
+    +'</div>'
+
+    // IMPORT JSON
+    +'<div class="bk-card">'
+    +'<div><div class="bk-icon">📥</div><div class="bk-title">Importer des données</div></div>'
+    +'<div class="bk-desc">Restaure une sauvegarde <strong style="color:var(--accent)">.json</strong> exportée depuis cette app. Les données actuelles seront <strong style="color:#e07060">remplacées</strong>.</div>'
+    +'<label class="bk-file-label"><span>📁</span>Choisir un fichier .json<input type="file" accept=".json" style="display:none" onchange="importData(event)"></label>'
+    +'</div>'
+
+    // SAUVEGARDE AUTO LOG
+    +'<div class="bk-card" style="grid-column:1/-1">'
+    +'<div><div class="bk-icon">🕓</div><div class="bk-title">Historique des sauvegardes</div></div>'
+    +'<div class="bk-history">'+histHTML+'</div>'
+    +'</div>'
+
+    // RESET DANGER
+    +'<div class="bk-card danger-card" style="grid-column:1/-1">'
+    +'<div><div class="bk-icon">🗑️</div><div class="bk-title" style="color:#e07060">Réinitialiser toutes les données</div></div>'
+    +'<div class="bk-desc">Efface <strong style="color:#e07060">définitivement</strong> tous les chevaux et toutes les données. Cette action est irréversible.</div>'
+    +'<button class="bk-btn danger" onclick="resetAllData()">🗑 Tout supprimer</button>'
+    +'</div>'
+
+    +'</div>';
+}
+
+function exportData(){
+  const raw=localStorage.getItem('ecurie_v4')||'{}';
+  const now=new Date();
+  const pad=function(n){return String(n).padStart(2,'0');};
+  const stamp=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate())+'_'+pad(now.getHours())+pad(now.getMinutes());
+  const filename='ecurie_sauvegarde_'+stamp+'.json';
+  const blob=new Blob([raw],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=filename; a.click();
+  URL.revokeObjectURL(url);
+  // Log in history
+  bkHistory.push({name:filename,date:pad(now.getDate())+'/'+pad(now.getMonth()+1)+'/'+now.getFullYear()+' '+pad(now.getHours())+':'+pad(now.getMinutes())});
+  if(bkHistory.length>10) bkHistory=bkHistory.slice(-10);
+  localStorage.setItem('ecurie_bk_history',JSON.stringify(bkHistory));
+  showToast('✓ Sauvegarde téléchargée');
+  renderBackup();
+}
+
+function importData(event){
+  const file=event.target.files[0];
+  if(!file) return;
+  if(!file.name.endsWith('.json')){showToast('❌ Fichier .json requis',true);return;}
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const parsed=JSON.parse(e.target.result);
+      if(!parsed.horses){showToast('❌ Fichier invalide — format non reconnu',true);return;}
+      if(!confirm('Importer "'+file.name+'" ?\n\nToutes les données actuelles seront remplacées.\nCette action est irréversible.')) return;
+      localStorage.setItem('ecurie_v4',JSON.stringify(parsed));
+      load();
+      renderAll();
+      bkHistory.push({name:'↩ Import: '+file.name,date:new Date().toLocaleDateString('fr-FR')});
+      if(bkHistory.length>10) bkHistory=bkHistory.slice(-10);
+      localStorage.setItem('ecurie_bk_history',JSON.stringify(bkHistory));
+      showToast('✓ Données importées avec succès');
+      renderBackup();
+    }catch(err){showToast('❌ Erreur de lecture du fichier',true);}
+  };
+  reader.readAsText(file);
+}
+
+function resetAllData(){
+  if(!confirm('Supprimer TOUTES les données de l\'écurie ?\n\nCette action est définitive et irréversible.')) return;
+  if(!confirm('Dernière confirmation — êtes-vous certain(e) ?')) return;
+  localStorage.removeItem('ecurie_v4');
+  horses=[]; activeHorse=null;
+  checklists={}; healthLogs={}; mareLogs={}; exoLogs={}; foodLogs={}; stocks={}; bobos={}; rappels={};
+  bkHistory.push({name:'🗑 Réinitialisation complète',date:new Date().toLocaleDateString('fr-FR')});
+  localStorage.setItem('ecurie_bk_history',JSON.stringify(bkHistory));
+  renderAll(); renderBackup();
+  showToast('✓ Données effacées');
+}
+
+let toastTimer=null;
+function showToast(msg,err){
+  let t=document.getElementById('bkToast');
+  if(!t){t=document.createElement('div');t.id='bkToast';t.className='bk-toast';document.body.appendChild(t);}
+  t.textContent=msg;
+  t.className='bk-toast show'+(err?' err':'');
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){t.className='bk-toast'+(err?' err':'');},2800);
+}
+
+/* ───── UTILS ───── */
+function today(){return new Date().toISOString().split('T')[0];}
+function fmtDate(d){if(!d)return '';const p=d.split('-');return p[2]+'/'+p[1]+'/'+p[0];}
+function emptyHorse(){return '<div class="empty"><div class="empty-icon">🐴</div><h3>Aucun cheval sélectionné</h3><p>Sélectionnez un cheval dans la barre du haut ou ajoutez-en un.</p><button class="ebtn" onclick="openModal()">＋ Ajouter</button></div>';}
+
+renderColorPicker(); renderAll();
+document.getElementById('modal').addEventListener('click',function(e){if(e.target===this)closeModal();});
+</script>
+
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('./sw.js')
+      .then(function(reg){ console.log('SW registered:', reg.scope); })
+      .catch(function(err){ console.log('SW error:', err); });
+  });
+}
+
+// ── PWA INSTALL PROMPT ──
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', function(e) {
+  e.preventDefault();
+  deferredPrompt = e;
+  var banner = document.getElementById('installBanner');
+  if(banner) banner.style.display = 'flex';
+});
+document.addEventListener('DOMContentLoaded', function() {
+  var btn = document.getElementById('installBtn');
+  if(btn) btn.addEventListener('click', function() {
+    if(!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function(r) {
+      deferredPrompt = null;
+      document.getElementById('installBanner').style.display = 'none';
+    });
+  });
+});
+window.addEventListener('appinstalled', function() {
+  var b = document.getElementById('installBanner');
+  if(b) b.style.display = 'none';
+  deferredPrompt = null;
+});
+</script>
+</body>
+</html>
